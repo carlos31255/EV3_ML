@@ -9,4 +9,3 @@ data/raw/split_manifest.json
 data/processed/**/*.csv
 data/processed/*.csv
 data/processed/*.json
-output/modelos/*.joblib

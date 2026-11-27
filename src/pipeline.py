@@ -48,7 +48,7 @@ def pre_procesar_basico(df):
       - track_genre: todos los generos de la cancion unidos con '|'
       - n_generos  : cantidad de generos de la cancion
       - song_key   : artists + track_name normalizados (clave del split)
-      - grupo      : alias de song_key (lo usa el notebook 01_EDA)
+      - grupo      : alias de song_key (lo usa el notebook 01_datos_eda)
     """
     print("[pipeline] Eliminando nulos criticos...")
     # Regla fija de calidad: descartar nulos en campos críticos.
@@ -223,7 +223,7 @@ def generar_processed():
     ruta_tr, ruta_te = _rutas_raw()
     if not (os.path.exists(ruta_tr) and os.path.exists(ruta_te)):
         raise FileNotFoundError("Faltan data/raw/train|test. Ejecuta antes generar_split_raw() "
-                                "(inicio del notebook 1_EDA o python main.py).")
+                                "(inicio del notebook 01_datos_eda o python main.py).")
     train_raw = pd.read_csv(ruta_tr)
     test_raw = pd.read_csv(ruta_te)
 
@@ -257,7 +257,7 @@ def verificar_processed():
     faltan = [r for r in req if not os.path.exists(r)]
     if faltan:
         raise FileNotFoundError("Falta data/processed (" + ", ".join(os.path.basename(f) for f in faltan) +
-                                "). Ejecuta el notebook 1_EDA completo o python main.py.")
+                                "). Ejecuta el notebook 01_datos_eda completo o python main.py.")
     print("[pipeline] data/processed disponible.")
 
 def run(forzar_raw=False):

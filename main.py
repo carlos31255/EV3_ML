@@ -1,4 +1,4 @@
-"""Prepara datos. El EDA completo se ejecuta en notebooks/01_EDA.ipynb."""
+"""Prepara datos. El EDA completo se ejecuta en notebooks/01_datos_eda.ipynb."""
 from pathlib import Path
 import os
 from src.pipeline import run
