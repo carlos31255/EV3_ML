@@ -2,12 +2,12 @@
 
 Proyecto de la asignatura **MLY1101 Machine Learning** (EP3, Caso C). Clasifica canciones como *hit* (popularidad ≥ P80 de train) para priorizar una campaña de promoción de presupuesto fijo, y compara modelos supervisados, ensambles y una segmentación no supervisada (K-Means).
 
-El documento principal es **[`INFORME_TECNICO.md`](INFORME_TECNICO.md)**: problema, objetivos, KPIs, fuentes, EDA, metodología CRISP-DM, modelos, optimización, evaluación, sesgos y recomendaciones. Todas sus cifras salen de las tablas de `output/tablas/`.
+El documento principal es **[`informe_tecnico.md`](docs/informe_tecnico.md)**: problema, objetivos, KPIs, fuentes, EDA, metodología CRISP-DM, modelos, optimización, evaluación, sesgos y recomendaciones. Todas sus cifras salen de las tablas de `output/tablas/`.
 
 ## Cómo ejecutarlo
 
 1. Python 3.12 o superior; crear un entorno e instalar las versiones fijadas: `pip install -r requirements.txt` (alternativa: `conda env create -f environment.yml`). Con otras versiones de las librerías las cifras pueden variar en el tercer decimal.
-2. Dejar `Spotify_Tracks_Dataset.csv` en `data/raw/`.
+2. El notebook 01 usa `data/raw/Spotify_Tracks_Dataset.csv`. Si falta, descarga una copia desde [Hugging Face](https://huggingface.co/datasets/maharshipandya/spotify-tracks-dataset) y la guarda en esa ruta. También puedes colocar allí el CSV de [Kaggle](https://www.kaggle.com/datasets/maharshipandya/-spotify-tracks-dataset).
 3. Ejecutar los notebooks **en orden** con *Restart Kernel & Run All*, o todos de una vez: `python ejecutar_notebooks.py` (acepta números para ejecutar solo algunos, por ejemplo `python ejecutar_notebooks.py 03 04`).
 
 | Notebook | Contenido | Duración orientativa (2 núcleos) |
@@ -32,7 +32,7 @@ src/benchmark.py     benchmark exploratorio (LazyPredict)
 src/graficos.py      gráficos del EDA
 output/graficos/     figuras · output/tablas/  cifras de cada etapa
 output/modelos/      modelo final (modelo_final.joblib) y metadatos
-docs/                notas metodológicas de las etapas 01 y 02
+docs/                informe técnico y notas metodológicas de las etapas 01 y 02
 ```
 
 ## Principios de validación

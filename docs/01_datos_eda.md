@@ -23,4 +23,4 @@ SHA256 de la fuente: `bb30c3feff2c427894a19d0473c2a8e7cb8c7dc5616ce9be6ff9633a6a
 
 ## Alcance
 
-Se mantienen carpetas y reglas de EV2. No se incluyen resultados de LazyPredict, PCA, ensambles o evaluación final porque corresponden a la siguiente etapa. El informe técnico global está en `INFORME_TECNICO.md`.
+Se mantienen carpetas y reglas de EV2. No se incluyen resultados de LazyPredict, PCA, ensambles o evaluación final porque corresponden a la siguiente etapa. El informe técnico global está en [`informe_tecnico.md`](informe_tecnico.md).

@@ -1,6 +1,9 @@
 import os
 import json
 import hashlib
+from shutil import copyfileobj
+from tempfile import NamedTemporaryFile
+from urllib.request import urlopen
 from pathlib import Path
 import pandas as pd
 import numpy as np
@@ -26,11 +29,34 @@ FEATURES_TEXT_BIN = ["t_remix", "t_live", "t_feat"]
 TARGET = "hit"
 GENRE_PREFIX = "genre_"
 
+DATASET_URL = "https://huggingface.co/datasets/maharshipandya/spotify-tracks-dataset/resolve/main/dataset.csv"
+
+
+def obtener_csv():
+    path = Path("data/raw/Spotify_Tracks_Dataset.csv")
+    if path.is_file():
+        return path
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
+        provisional = Path(tmp.name)
+    try:
+        with urlopen(DATASET_URL, timeout=60) as respuesta, provisional.open("wb") as dest:
+            copyfileobj(respuesta, dest)
+        leer_csv_raw(provisional)
+        provisional.replace(path)
+    except OSError as exc:
+        raise OSError(f"No se pudo descargar el CSV. Puedes guardarlo en {path}.") from exc
+    finally:
+        provisional.unlink(missing_ok=True)
+    return path
+
+
 def cargar_datos_raw():
     print("[pipeline] Cargando raw data...")
-    path = Path("data/raw/Spotify_Tracks_Dataset.csv")
-    if not path.exists():
-        raise FileNotFoundError(f"Coloca el dataset en {path.resolve()}")
+    return leer_csv_raw(obtener_csv())
+
+
+def leer_csv_raw(path):
     df = pd.read_csv(path)
     required = {"track_id", "artists", "track_name", "album_name", "track_genre", "popularity", *FEATURES_CAT, *FEATURES_BIN, "danceability", "energy", "loudness", "valence", "tempo", "acousticness", "speechiness", "instrumentalness", "liveness", "duration_ms"}
     missing = required - set(df.columns)
@@ -162,9 +188,7 @@ def generar_split_raw(forzar=False):
     usa forzar=True si cambiaste la limpieza o el split.
     """
     ruta_tr, ruta_te = _rutas_raw()
-    source = Path("data/raw/Spotify_Tracks_Dataset.csv")
-    if not source.exists():
-        raise FileNotFoundError(f"Coloca el dataset en {source.resolve()}")
+    source = obtener_csv()
     fingerprint = hashlib.sha256(source.read_bytes()).hexdigest()
     manifest_path = Path("data/raw/split_manifest.json")
     expected = {"source_sha256": fingerprint, "seed": SEED, "test_size": TEST_SIZE,
