@@ -8,7 +8,7 @@ El documento principal es **[`informe_tecnico.md`](docs/informe_tecnico.md)**: p
 
 1. Python 3.12 o superior; crear un entorno e instalar las versiones fijadas: `pip install -r requirements.txt` (alternativa: `conda env create -f environment.yml`). Con otras versiones de las librerías las cifras pueden variar en el tercer decimal.
 2. El notebook 01 usa `data/raw/Spotify_Tracks_Dataset.csv`. Si falta, descarga una copia desde [Hugging Face](https://huggingface.co/datasets/maharshipandya/spotify-tracks-dataset) y la guarda en esa ruta. También puedes colocar allí el CSV de [Kaggle](https://www.kaggle.com/datasets/maharshipandya/-spotify-tracks-dataset).
-3. Ejecutar los notebooks **en orden** con *Restart Kernel & Run All*, o todos de una vez: `python ejecutar_notebooks.py` (acepta números para ejecutar solo algunos, por ejemplo `python ejecutar_notebooks.py 03 04`).
+3. Ejecutar los notebooks **en orden** con *Restart Kernel & Run All*, o todos de una vez: `python main.py notebooks` (acepta números para ejecutar solo algunos, por ejemplo `python main.py notebooks 03 04`).
 
 | Notebook | Contenido | Duración orientativa (2 núcleos) |
 |---|---|---|
@@ -38,10 +38,10 @@ docs/                informe técnico y notas metodológicas de las etapas 01 y 
 ## Principios de validación
 
 - La partición train/test agrupa por `song_key` (artista + título normalizados): ninguna versión de una canción queda en ambos conjuntos.
-- Toda la validación interna usa `StratifiedGroupKFold` agrupado por `song_key`.
+- LazyPredict usa una sola partición interna agrupada por `song_key` (`GroupShuffleSplit`). El notebook 04 usa `StratifiedGroupKFold` sobre el mismo train para buscar hiperparámetros (3 pliegues) y reevaluar los modelos (5 pliegues).
 - Vocabulario de géneros, imputación, escalado, PCA y K-Means se ajustan dentro de cada fold (objeto `Pipeline`).
-- El test se usa una sola vez, en el notebook 05, después de fijar la regla de selección.
-- Semilla 42 en todo el proyecto.
+- El test reservado durante EV3 se usa, en el notebook 05, después de fijar la regla de selección.
+- La partición principal y la reevaluación usan semilla 42. La búsqueda usa pliegues generados con semilla 7.
 
 ## Limitaciones conocidas
 

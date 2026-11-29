@@ -83,7 +83,7 @@ Notebook `01_datos_eda.ipynb`. El EDA se hizo **solo sobre train**; el test se r
 | Evaluación | CV agrupada, test único, política de decisión, equidad | `04`, `05` |
 | Despliegue | Modelo guardado, ejemplo de uso y recomendaciones | `05` |
 
-**Esquema de validación (sin fuga).** Todas las comparaciones usan `StratifiedGroupKFold` agrupando por `song_key`: estratificado por la clase y sin repetir versiones de una canción entre entrenamiento y validación. Vocabulario de géneros, imputación, escalado, PCA y K-Means se ajustan dentro de un `Pipeline`, por lo tanto solo con el entrenamiento de cada fold.
+**Esquema de validación.** El benchmark exploratorio de LazyPredict usa una sola partición interna de train con `GroupShuffleSplit`, agrupada por `song_key`. Para comparar los modelos supervisados, el notebook 04 usa `StratifiedGroupKFold`, que mantiene juntas las canciones con la misma clave y procura conservar la proporción de hits en cada pliegue. En esas comparaciones, el pipeline ajusta las transformaciones de cada modelo con los datos de entrenamiento del pliegue.
 
 ## 7. Desarrollo de los modelos de aprendizaje automático
 
@@ -171,7 +171,7 @@ Efecto de optimizar (media pareada por pliegue, CV de 5 pliegues):
 | HistGradientBoosting | 0,007 | 0,018 | 0,092 | 0,030 | 10,6 |
 
 
-Lectura: optimizar transforma al árbol individual (0,689 → 0,832 de AUC al exigir `min_samples_leaf` = 50), mejora HistGradientBoosting (+0,018 de AP) y aporta ganancias menores a los bosques; en la regresión logística no cambia nada. **Costo vs precisión:** en Random Forest la ganancia de AP de 0,007 cuesta +63 s por ajuste; la elección del rango debe ponderar ese costo. Como la reevaluación entrena con 80 % de train (la búsqueda, con 67 %), la diferencia entre ambos AP no mide optimismo por sí sola; la estimación insesgada es el test.
+Lectura: optimizar transforma al árbol individual (0,689 → 0,832 de AUC al exigir `min_samples_leaf` = 50), mejora HistGradientBoosting (+0,018 de AP) y aporta ganancias menores a los bosques; en la regresión logística no cambia nada. **Costo vs precisión:** en Random Forest la ganancia de AP de 0,007 cuesta +63 s por ajuste; la elección del rango debe ponderar ese costo. La búsqueda de hiperparámetros usa tres pliegues del train y la reevaluación usa cinco pliegues del mismo train con los hiperparámetros ya elegidos. La validación es por tanto no anidada. La diferencia de AP también depende de la fracción usada para ajustar cada modelo (67 % y 80 %, respectivamente). El test quedó reservado durante EV3 para la evaluación final y ya se había examinado en EV2.
 
 ![Defecto vs optimizado](../output/graficos/16_defecto_vs_optimizado.png)
 
@@ -216,7 +216,7 @@ Con presupuesto fijo (top-10 %), por cada 1.000 canciones promocionadas se esper
 ## 10. Selección de la solución, sesgos, limitaciones y recomendaciones
 
 ### 10.1 Selección de la solución analítica óptima (IE12)
-Regla fijada **antes** de abrir el test: KPI principal lift@10 %; elegibles los modelos con desviación del AUC ≤ 0,01, brecha ≤ 0,15 y latencia ≤ 250 ms por 1.000 canciones (puntuación por lotes); entre los que quedan dentro de una desviación estándar del mejor, el más simple.
+Regla fijada **antes** de abrir el test: KPI principal lift@10 %; elegibles los modelos con desviación del AUC ≤ 0,01, brecha ≤ 0,15 y latencia ≤ 250 ms por 1.000 canciones (puntuación por lotes); entre los que quedan dentro de una desviación estándar del mejor, se aplica el orden predefinido en `ORDEN_SIMPLICIDAD`.
 
 | modelo | lift@10 % | ± lift | AP | AUC | brecha | ajuste (s) | latencia (ms/1000) | elegible |
 |---|---|---|---|---|---|---|---|---|
@@ -228,16 +228,16 @@ Regla fijada **antes** de abrir el test: KPI principal lift@10 %; elegibles los 
 | LogisticRegression | 3,10 | 0,08 | 0,581 | 0,841 | 0,003 | 1 | 10 | sí |
 
 
-En esta ejecución los 6 modelos cumplen las tres condiciones de elegibilidad, de modo que la decisión la fija el lift@10 % y el empate técnico.
+Los seis modelos cumplen las condiciones de elegibilidad. Según la regla del notebook 05, EnsambleMixto, RandomForest y ExtraTrees quedan dentro del margen de una desviación estándar del lift@10 % del mejor modelo.
 
-**Decisión: RandomForest.** EnsambleMixto, RandomForest, ExtraTrees están en empate técnico (lift@10 % entre 3,54 y 3,61, dentro de una desviación estándar entre pliegues); la regla de simplicidad definida de antemano selecciona RandomForest. Frente a RandomForest, ExtraTrees tiene menor brecha (0,083 frente a 0,127) y menor tiempo de ajuste (23 s frente a 78 s): es una alternativa igualmente defendible. El ensamble mixto, con la mayor puntuación bruta, requiere ajustar y mantener tres modelos y su ventaja es menor que la variabilidad entre pliegues, por lo que no se justifica.
+**Decisión: RandomForest.** Entre los tres candidatos, el notebook selecciona el primero que aparece en `ORDEN_SIMPLICIDAD`. Por convención, ese orden sitúa a RandomForest antes que ExtraTrees y EnsambleMixto. El lift@10 % de RandomForest (3,57) y el de ExtraTrees (3,54) los sitúan en el mismo grupo de desempate. ExtraTrees presenta una brecha menor (0,083 frente a 0,127) y se ajusta más rápido (23 s frente a 78 s).
 
 Aporte al negocio: cumple los KPIs de ranking, es estable, no sobreajusta de forma severa, puntúa 1.000 canciones en unos 30 ms y se explica con importancia de variables. El modelo se guarda en `output/modelos/modelo_final.joblib` con sus metadatos.
 
 ### 10.2 Sesgos y consideraciones éticas
 - **Dependencia del género.** Con género el AUC es 0,868 y sin género 0,713; la correlación entre la tasa de hit de cada género y su tasa de promoción es 0,91 (sin género 0,62). El recall de hits por género va del percentil 10 al 90 de 0,00 a 0,60 (sin género 0,04 a 0,38), y 12 de 85 géneros no tienen ningún hit promocionado. El modelo tiende a reforzar la exposición de lo ya popular.
 - **Número de géneros.** Canciones con 2+ géneros tienen tasa de hit de 32,4 % frente a 17,8 % y el modelo las promociona más (18,3 % frente a 8,1 %); el AUC es menor en ese grupo (0,821 frente a 0,875).
-- **Artistas.** 90 % de las canciones del test tienen un artista presente en train (AUC 0,872); con artistas no vistos el AUC es 0,833. El split por canción no equivale a uno por artista ni temporal.
+- **Artistas.** En el 90 % de las canciones de test, el primer artista listado también figura como primer artista en train (AUC 0,872). Para las canciones cuyo primer artista no aparece en esa posición en train, el AUC es 0,833. El cálculo solo considera la primera posición de los créditos. El split por canción no equivale a uno por artista ni temporal.
 - **Etiqueta.** El hit es relativo (P80) y la popularidad cero (10,3 %) mezcla baja popularidad real con datos ausentes.
 - **Datos.** Sin datos personales; el riesgo ético es de **asignación de oportunidades**, no de privacidad.
 
@@ -264,7 +264,7 @@ docs/                informe_tecnico.md y notas metodológicas de las etapas 01 
 README.md            guía de ejecución
 ```
 
-Ejecución: crear el entorno con `pip install -r requirements.txt` (versiones fijadas; con otras versiones las cifras pueden variar en el tercer decimal), ejecutar desde la raíz (el pipeline reutiliza el CSV local o lo descarga de Hugging Face en la primera ejecución) con `python ejecutar_notebooks.py` (o abrir cada notebook y usar *Restart Kernel & Run All* en orden). Semilla 42 en todo el proyecto.
+Ejecución: crear el entorno con `pip install -r requirements.txt` (versiones fijadas; con otras versiones las cifras pueden variar en el tercer decimal), ejecutar desde la raíz (el pipeline reutiliza el CSV local o lo descarga de Hugging Face en la primera ejecución) con `python main.py notebooks` (o abrir cada notebook y usar *Restart Kernel & Run All* en orden). La partición principal y la reevaluación usan semilla 42. Los pliegues de la búsqueda usan semilla 7.
 
 ## 12. Trazabilidad con la rúbrica
 
